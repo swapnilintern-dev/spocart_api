@@ -24,7 +24,10 @@ r.get('/methods', (_req, res) => ok(res, {
   firebase: firebaseEnabled(),
   otp: true,
   smsDriver: env.SMS_DRIVER,
-  otpOnScreen: env.SMS_DRIVER === 'console' && (!isProd || env.DEV_OTP_ECHO),
+  // Production echoes only to listed tester numbers, so the app must not tell
+  // everyone else to look on screen. A tester still gets devCode, which the
+  // clients show whenever it is present.
+  otpOnScreen: env.SMS_DRIVER === 'console' && !isProd,
 }));
 
 r.post('/otp/send', otpLimiter, validate(z.object({ mobile })), asyncHandler(async (req, res) => {

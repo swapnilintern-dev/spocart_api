@@ -179,6 +179,9 @@ export async function placeOrder(user, { lines, addressId, paymentMethod }) {
       include: orderInclude,
     });
 
+    // The cart became this order: empty it on every device (app and website).
+    await tx.cartItem.deleteMany({ where: { userId: user.id } });
+
     if (isCredit) {
       await notify(tx, user.id, {
         type: 'orderPlaced',

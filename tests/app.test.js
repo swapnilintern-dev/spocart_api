@@ -105,18 +105,20 @@ describe('public api', () => {
     expect(none.status).toBe(200);
   });
 
-  it('the echo follows the flag, not the driver', async () => {
-    const { boolish } = await import('../src/config/env.js');
-    // The rule, stated once so it cannot drift from the service.
-    const echoes = (devOtpEcho, smsDriver, isProd) =>
-      boolish(false).parse(devOtpEcho) || (!isProd && smsDriver === 'console');
+  it('production echoes only to listed tester numbers', async () => {
+    const { otpEchoAllowed } = await import('../src/config/env.js');
+    const list = new Set(['9876500099']);
+    const prod = (devOtpEcho, mobile, driver = 'console') =>
+      otpEchoAllowed(mobile, { devOtpEcho, prod: true, driver, list });
 
-    expect(echoes('true', '2factor', true)).toBe(true);   // the shop asked for it
-    expect(echoes('true', 'console', true)).toBe(true);
-    expect(echoes(undefined, 'console', false)).toBe(true); // a dev machine
-    expect(echoes(undefined, 'console', true)).toBe(false); // never by accident
-    expect(echoes(undefined, '2factor', true)).toBe(false);
-    expect(echoes('false', '2factor', true)).toBe(false);  // off means off
+    expect(prod(true, '9876500099')).toBe(true);            // a listed tester
+    expect(prod(true, '9876500099', '2factor')).toBe(true);
+    expect(prod(true, '9876500001')).toBe(false);           // any real customer
+    expect(prod(false, '9876500099')).toBe(false);          // off means off
+    expect(otpEchoAllowed('9876500001', { devOtpEcho: true, prod: true, driver: 'console', list: new Set() })).toBe(false);
+    // A development machine on the console driver still echoes to anyone.
+    expect(otpEchoAllowed('9876500001', { devOtpEcho: false, prod: false, driver: 'console', list: new Set() })).toBe(true);
+    expect(otpEchoAllowed('9876500001', { devOtpEcho: false, prod: false, driver: '2factor', list: new Set() })).toBe(false);
   });
 
   it('an on/off flag only counts the words that mean on', async () => {

@@ -18,7 +18,7 @@ services:
       - key: SMS_DRIVER
         value: console              # msg91 once DLT is approved
       - key: CORS_ORIGINS
-        value: https://spocart.in,https://www.spocart.in
+        value: https://spocart.in,https://www.spocart.in,https://spocart-website-v5r1.onrender.com
       - key: UNPAID_ORDER_TTL_MINUTES
         value: "30"
       - key: DATABASE_URL
@@ -34,4 +34,10 @@ services:
       - key: ADMIN_MOBILES
         sync: false
       - key: PUBLIC_BASE_URL
+        sync: false
+      # Tester numbers that still see the OTP on screen while DEV_OTP_ECHO is on.
+      # Production never shows the code to any other number.
+      - key: OTP_ECHO_MOBILES
+        sync: false
+      - key: TWOFACTOR_API_KEY
         sync: false

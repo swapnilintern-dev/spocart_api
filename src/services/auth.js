@@ -4,7 +4,7 @@
 import crypto from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import { prisma } from '../db/prisma.js';
-import { env, adminMobiles, isProd } from '../config/env.js';
+import { env, adminMobiles, otpEchoAllowed } from '../config/env.js';
 import { ApiError } from '../middleware/error.js';
 import { nextId } from './ids.js';
 import { hashPassword, verifyPassword } from './password.js';
@@ -46,14 +46,10 @@ export async function issueOtp(mobile, purpose = 'login') {
   });
   await sendSms(mobile, { otp: code });
 
-  // The code goes back to the app so it can be shown on screen, instead of an
-  // SMS the buyer may never receive.
-  //
-  // DEV_OTP_ECHO is deliberate and wins wherever it is set, including over a
-  // real SMS gateway: the shop asked to be able to sign in while delivery is
-  // still being sorted out. Without it, only a development server on the
-  // console driver echoes. server.js warns about this on every boot.
-  const echo = env.DEV_OTP_ECHO || (!isProd && env.SMS_DRIVER === 'console');
+  // The code goes back in the response only where otpEchoAllowed says so: a
+  // development server, or a listed tester number on production. Everyone
+  // else gets it by SMS alone.
+  const echo = otpEchoAllowed(mobile);
   return { mobile, expiresAt, ...(echo && { devCode: code }) };
 }
 
@@ -291,6 +287,7 @@ export async function deleteAccount(user) {
 
     await tx.businessProfile.deleteMany({ where: { userId } });
     await tx.address.deleteMany({ where: { userId } });
+    await tx.cartItem.deleteMany({ where: { userId } });
     await tx.teamMember.deleteMany({ where: { userId } });
     await tx.deviceToken.deleteMany({ where: { userId } });
     await tx.notification.deleteMany({ where: { userId } });

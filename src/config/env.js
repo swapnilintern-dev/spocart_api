@@ -49,6 +49,10 @@ const schema = z.object({
   // a mobile number can sign in as it while this is on, so it must be turned
   // off the moment real SMS is live. The server says so loudly at startup.
   DEV_OTP_ECHO: boolish(false),
+  // Tester numbers that may still get the code on screen in production while
+  // DEV_OTP_ECHO is on. Production never echoes to any other number, so a
+  // stranger cannot sign in as a real customer just by knowing their mobile.
+  OTP_ECHO_MOBILES: z.string().default(''),
   // AI-assisted search. Off unless the business has approved the per-search
   // cost AND a key is set; the ordinary typo-tolerant search answers otherwise.
   AI_SEARCH_ENABLED: boolish(false),
@@ -75,4 +79,16 @@ if (!parsed.success) {
 export const env = parsed.data;
 export const isProd = env.NODE_ENV === 'production';
 export const corsOrigins = env.CORS_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean);
+export const otpEchoMobiles = new Set(env.OTP_ECHO_MOBILES.split(',').map((s) => s.trim()).filter(Boolean));
 export const adminMobiles = new Set(env.ADMIN_MOBILES.split(',').map((s) => s.trim()).filter(Boolean));
+
+/**
+ * Whether the code for [mobile] may go back in the response instead of only
+ * by SMS. Development on the console driver always echoes. In production it
+ * takes DEV_OTP_ECHO *and* a number listed in OTP_ECHO_MOBILES: a blanket echo
+ * meant anyone who knew a customer's mobile could sign in as them.
+ */
+export function otpEchoAllowed(mobile, { devOtpEcho = env.DEV_OTP_ECHO, prod = isProd, driver = env.SMS_DRIVER, list = otpEchoMobiles } = {}) {
+  if (!prod) return devOtpEcho || driver === 'console';
+  return devOtpEcho && list.has(mobile);
+}

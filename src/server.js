@@ -1,5 +1,5 @@
 import app from './app.js';
-import { env, isProd } from './config/env.js';
+import { env, isProd, otpEchoMobiles } from './config/env.js';
 import { prisma } from './db/prisma.js';
 import { startExpireUnpaidJob } from './jobs/expireUnpaid.js';
 
@@ -15,19 +15,27 @@ startExpireUnpaidJob();
 // SMS. It exists so the app can be tested before DLT approval, and it has to go
 // off the day real SMS is live.
 if (env.DEV_OTP_ECHO) {
+  const testers = otpEchoMobiles.size;
   console.warn(
-    `\n*** DEV_OTP_ECHO is ON${isProd ? ' in production' : ''}. OTPs are returned ` +
-    'to the caller, so anyone who knows a mobile number can sign in as it. ' +
-    'Turn this off as soon as SMS delivery works. ***',
+    isProd
+      ? `\n*** DEV_OTP_ECHO is ON in production: OTPs come back on screen for the ${testers} ` +
+        'tester number(s) in OTP_ECHO_MOBILES only. Every other number needs real SMS. ***'
+      : '\n*** DEV_OTP_ECHO is ON: OTPs are returned to the caller. ***',
   );
   if (env.SMS_DRIVER !== 'console') {
     console.warn(
       `*** SMS_DRIVER is "${env.SMS_DRIVER}", so every code is ALSO sent as a real ` +
-      'SMS and charged. Set SMS_DRIVER=console while testing. ***\n',
+      'SMS and charged. ***\n',
     );
   } else {
     console.warn('');
   }
+}
+if (isProd && env.SMS_DRIVER === 'console') {
+  console.warn(
+    '*** SMS_DRIVER=console in production: customers receive no OTP and cannot sign in. ' +
+    'Set SMS_DRIVER=2factor (or msg91) with its key. ***',
+  );
 }
 
 const server = app.listen(env.PORT, '0.0.0.0', () => {

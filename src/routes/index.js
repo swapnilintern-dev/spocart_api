@@ -4,6 +4,7 @@ import catalog from './catalog.js';
 import addresses from './addresses.js';
 import team from './team.js';
 import orders from './orders.js';
+import cart from './cart.js';
 import account from './account.js';
 import quotes from './quotes.js';
 import uploads from './uploads.js';
@@ -21,6 +22,7 @@ r.use('/catalog', catalog);
 r.use('/addresses', addresses);
 r.use('/team', team);
 r.use('/orders', orders);
+r.use('/cart', cart);
 r.use('/', account); // /invoices, /dashboard, /devices
 r.use('/quotes', quotes);
 r.use('/uploads', uploads);

@@ -192,6 +192,7 @@ model User {
   reviews       Review[]
   credits       CreditEntry[]
   rewardClaims  RewardClaim[]
+  cartItems     CartItem[]
 
   @@map("users")
 }
@@ -332,12 +333,32 @@ model Product {
   priceChanges PriceChange[]
   reviews      Review[]
   tiers        ProductTier[]
+  cartItems    CartItem[]
   createdAt    DateTime      @default(now()) @map("created_at")
   updatedAt    DateTime      @updatedAt @map("updated_at")
 
   @@index([categoryId])
   @@index([featuredRank])
   @@map("products")
+}
+
+/// A buyer's cart, kept on the server so the app and the website show the same
+/// cart for the same account. One row per product + size. `size` is "" for a
+/// product without sizes (a key column cannot be null). Prices are never stored
+/// here: they always come from the live catalogue.
+model CartItem {
+  userId    String   @map("user_id") @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId String   @map("product_id")
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  size      String   @default("")
+  quantity  Int
+  /// Order the lines were added in, so every device lists them the same way.
+  position  Int      @default(0)
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@id([userId, productId, size])
+  @@map("cart_items")
 }
 
 /// Slab pricing: unitPrice applies from minQty upwards. First tier's minQty = moq.
